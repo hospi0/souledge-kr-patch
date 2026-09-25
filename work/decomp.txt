@@ -1,0 +1,13 @@
+andi 마스크 후보 272개
+  RAM 0x80064F5C (파일 0x05575C)  점수 36 (lbu 12 sb 24 srl 0)
+  RAM 0x80064E48 (파일 0x055648)  점수 35 (lbu 12 sb 23 srl 0)
+  RAM 0x80073958 (파일 0x064158)  점수 32 (lbu 0 sb 32 srl 0)
+  RAM 0x8001B75C (파일 0x00BF5C)  점수 25 (lbu 14 sb 11 srl 0)
+  RAM 0x800739AC (파일 0x0641AC)  점수 25 (lbu 0 sb 25 srl 0)
+  RAM 0x80073900 (파일 0x064100)  점수 25 (lbu 0 sb 25 srl 0)
+  RAM 0x800738B0 (파일 0x0640B0)  점수 21 (lbu 0 sb 21 srl 0)
+  RAM 0x80064D38 (파일 0x055538)  점수 20 (lbu 6 sb 14 srl 0)
+  RAM 0x80074654 (파일 0x064E54)  점수 18 (lbu 0 sb 18 srl 0)
+  RAM 0x800207D0 (파일 0x010FD0)  점수 16 (lbu 10 sb 6 srl 0)
+  RAM 0x8008C7F8 (파일 0x07CFF8)  점수 16 (lbu 4 sb 12 srl 0)
+  RAM 0x8008C7EC (파일 0x07CFEC)  점수 16 (lbu 4 sb 12 srl 0)

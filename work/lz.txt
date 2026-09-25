@@ -1,0 +1,5 @@
+후보 2개
+0x01B867136  lit=1 msb=False off13/len3 min2 ring=0x20  -> 16384 B
+       �      �                                 ｮ     $|   岩畳    �      �      ｫ   z踏  �                                     ﾟ �          憐d�"ｫ                       x                             - 
+0x01B86714C  lit=1 msb=False off13/len3 min2 ring=0x20  -> 16384 B
+                      4                                        �                     �|         � w        F�        �         &      C"         �                 x    ｵ 沍                             

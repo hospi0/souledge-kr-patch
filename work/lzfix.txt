@@ -1,0 +1,10 @@
+점수 0.71    13B  msb=False lit=1 pack=A back=True
+    | 　　　　 　
+점수 0.50     4B  msb=True lit=1 pack=A back=True
+    | 　@
+점수 0.50     4B  msb=True lit=1 pack=A back=False
+    | 　@
+점수 0.50     4B  msb=True lit=1 pack=B back=True
+    | 　@
+점수 0.50     4B  msb=True lit=1 pack=B back=False
+    | 　@

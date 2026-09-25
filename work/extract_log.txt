@@ -1,0 +1,12 @@
+SOUL.BNS: 멤버 203개
+   텍스트 항목 30개
+SOULSYS.BNS: 멤버 1개
+   텍스트 항목 0개
+SOULOVL.BNS: 멤버 1개
+   텍스트 항목 0개
+01_스토리.tsv — 828행
+   평문 SLPS_005.55  162건
+   평문 SOULSYS.BNS  19건
+   평문 SOULOVL.BNS  1건
+   평문 SOUL.BNS     75건
+02_평문.tsv — 257행

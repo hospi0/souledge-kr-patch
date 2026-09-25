@@ -1,0 +1,6 @@
+후보 18개 (128명령 창)
+  RAM 0x8001C280  점수 18  andi1 1 srl1 2 sll8 1 srl4 0 lbu 6 sb 3
+  RAM 0x80076DC0  점수 15  andi1 1 srl1 2 sll8 0 srl4 0 lbu 2 sb 4
+  RAM 0x80076780  점수 14  andi1 2 srl1 1 sll8 0 srl4 1 lbu 2 sb 1
+  RAM 0x80076E00  점수 12  andi1 1 srl1 2 sll8 0 srl4 0 lbu 2 sb 1
+  RAM 0x8006F240  점수 11  andi1 1 srl1 1 sll8 0 srl4 0 lbu 1 sb 12

@@ -1,0 +1,53 @@
+=== SLPS_005.55      1030144 B  SJIS 덩어리   248개 /    5526 B (0.54%)
+   0x00015394  b'\x82Z\x82Z\x82Z\x82Z\x82Z\x82Z\x82Z\x82Z\x8a}'
+   0x0001C8A4  ０１２３４５６７８９
+   0x0001C8BD  　　　本
+   0x0001C8C7  ）　　（はじめから）
+   0x0001C8DC  データ１を消去中・・・しました。
+   0x0001C8FD  データ２を消去中・・・しました。
+   0x0001C91E  データ３を消去中・・・しました。
+   0x0001C93F  データを消す
+   0x0001C94C  ＥＸＩＴ
+   0x0001C955  入手武器数
+   0x0001C960  消去するデータを選んで下さい
+   0x0001C97D  の全キャラクターデータを消去しま
+=== SOUL.BNS        25815040 B  SJIS 덩어리  2360개 /   21218 B (0.08%)
+   0x00008558  b'\xe2\xe8\xe8\xe8\xeb\xbf\xec\xf0'
+   0x00008BAD  ┬売涛南
+   0x00008C58  瑞沛緒軸
+   0x00008D59  聽篩鞨珸澵
+   0x00008FF6  耻籔鬻糯
+   0x000095A1  愕質鴫孛級
+   0x00009B18  俶倡倬乘
+   0x00009F64  葛給末齢
+   0x0000A7EC  b'\x90\xa7\x90\xc7\x98\xe8\xef\x98\xe6\x98'
+   0x0000A9EB  b'\x8b\xdf\x8b\x8a\x89\x92\x88@'
+   0x0000AF4F  駅騒尹匳劒
+   0x0000B0EA  末抹藷洙
+=== SOULOVL.BNS      4595712 B  SJIS 덩어리  1594개 /   14540 B (0.32%)
+   0x0000110C  b'\x8a\xcc\xed\x9b\x88\x9b\xef\xb8\x98\xbb'
+   0x00001150  b'\x9a\xca\x8c\x89\x88\x88\xef\x9b\x9b\x88'
+   0x000011BC  嗚㈲衣綾
+   0x000012C0  b'\x89\x89\x88\x99\xef\x99\x98\x89'
+   0x000019D6  b'\x91\x99\x98\x88\x98\xdf\x99\x89\x88\x89'
+   0x00001A2D  b'\x88c\x8c\x84\x90\xa5\x94\xbf'
+   0x00002B4E  背听匚圀
+   0x00005E90  b'\x98h\x88\x89\x98\x88\x86\xc3\x89\x98'
+   0x00006571  b'\x88\xa8\x89\x98\xef\x89\x88\x85'
+   0x00007C35  b'\x85\xe5\x88\x88\x85S\xe7V'
+   0x000086D0  b'\x83\xe8\xee\x8e\xe8U\xee\xdf'
+   0x0000AD4F  b'\x8b\x98\x88\x98\x88\xf7\x88x'
+=== SOULSYS.BNS       737280 B  SJIS 덩어리   137개 /    1552 B (0.21%)
+   0x000015A0  b'\x81D\x86\x88\x89\xef\xed\xee'
+   0x00002CF4  b'\xefc\xef\x87\x88\x98\x99@'
+   0x0000428D  b'\x88\x89\xe9\xee\xeeB\x9b\xf6'
+   0x000050C1  b'\x86\x99\x99\xd8\xee\xee\xee\xe7'
+   0x00005E4C  院擒駿㊧
+   0x000075B2  﨨吁驎隆
+   0x00008700  b'\x82v\x82\xb7\x82\xf9\x82\xdf'
+   0x00009FCE  b'\x9f\xc1\xe3\xbf\xe8\xee\xe2\xee\xea\xdf'
+   0x0000A64B  苧囀葬盲摧
+   0x0000B50D  b'\x85\x9a\x9a\x95\xef\x8c\x85\x85'
+   0x0000B925  箔鶴註苑
+   0x0000E3C6  b'\x9a\x8f\x8d\x88\x8b\x8b\x87\xdb\x87\x93'
+=== SYSTEM.CNF            69 B  SJIS 덩어리     0개 /       0 B (0.00%)

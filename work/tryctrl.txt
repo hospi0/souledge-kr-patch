@@ -1,0 +1,4 @@
+ctrl     출력  18848 B  page1 0x0  page2 -
+longlen  출력  45720 B  page1 0x0  page2 -
+spaces   출력  37250 B  page1 0x0  page2 -
+nul      출력  19175 B  page1 0x0  page2 -

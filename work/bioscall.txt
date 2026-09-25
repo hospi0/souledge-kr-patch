@@ -1,0 +1,6 @@
+SLPS_005.55     li$t2,0xB0   25개 / jr$t2   43개 / **Krom2 호출 1개**
+    B(0x51) @0x00001624
+SOUL.BNS        li$t2,0xB0    0개 / jr$t2    0개 / **Krom2 호출 0개**
+SOULOVL.BNS     li$t2,0xB0    0개 / jr$t2    0개 / **Krom2 호출 0개**
+SOULSYS.BNS     li$t2,0xB0    0개 / jr$t2    0개 / **Krom2 호출 0개**
+SYSTEM.CNF      li$t2,0xB0    0개 / jr$t2    0개 / **Krom2 호출 0개**
