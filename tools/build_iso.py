@@ -12,8 +12,7 @@ sys.path.insert(0, r"C:\claude\project\tobal2-kr-patch\tools")
 
 # ⛔안쪽 중첩 폴더가 «무수정 원본» — 절대 덮지 말 것.
 #   바깥 폴더가 패치본 자리다 (사용자 지시 2026-08-29).
-SRC_DIR = ("F:/hospi/roms/ps roms/Soul Edge (Japan) (Rev 1)/"
-           "Soul Edge (Japan) (Rev 1)")
+SRC_DIR = "D:/hospi/My Documents/한글패치/PS1/ps/Soul Edge (Japan) (Rev 1)"   # 12-11: F: 안쪽 원본 폴더 없어짐 → D: 원본(읽기만, md5 31225f5b…)
 OUT_DIR = "F:/hospi/roms/ps roms/Soul Edge (Japan) (Rev 1)"
 BASE = "Soul Edge (Japan) (Rev 1)"
 SEC, USER, HDR = 2352, 2048, 24

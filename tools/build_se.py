@@ -159,12 +159,49 @@ def restore(text, legend):
     return CODE.sub(lambda m: tab[m.group(1)], text).replace('|', '\n')
 
 
+# 12-11 시리즈 이름 통일(하스피: 이름은 1편식) — my files 는 사용자 폴더라 빌드 때 바꿈. 받침 같아 조사 그대로.
+SERIES_TERMS = [('베르티에', '벨치')]
+
+
+# 12-11 무기 이름 정식판(소울칼리버 II·III)·시리즈 표기 통일 + 미번역 한 곳 — (정규식, 바꿀 글). 조사는 받침 따라 같이 바꿈.
+#   ★빌드마다 «한 번 이상 걸렸는지» 검사(SERIES_HITS) — 원문 표가 바뀌어 안 걸리면 빌드 중단.
+SERIES_RE = [
+    (r'렛키마루」(\{\d+\})?\s*는', r'열귀환」\1은'), (r'렛키마루」(\{\d+\})?\s*를', r'열귀환」\1을'), (r'렛키마루', '열귀환'),
+    (r'코레토우', '코레후지'), (r'플랑베르주', '플랑베르쥬'), (r'아이언 ?클로', '아이언크로'), (r'기요틴', '길로틴'),
+    (r'맹고슈', '망고슈'), (r'모노호시자오', '빨랫대'), (r'돌곤봉', '돌몽둥이'), (r'십수（十手）', '십수'),
+    (r'「나기마 키」(\{\d+\})? 를', r'「장권」\1 을'), (r'무기： 나기나타', '무기： 장권'), (r'「나 기 나 타」', '「치 도」'),
+    (r'대가」E 로\|して、\{3\}', '대가」E 로|{3}'),          # 미츠루기 책 12쪽 — 원문 「として」 뒷부분이 남아 있던 것
+    # 12-12 시리즈 용어 통일 전수 검사(soulcalibur-kr-patch tools/series_terms.py) — 정식판 II·III. 받침 같아 조사 그대로.
+    (r'(?:무소|무상) ?발도류', '몽상발도류'), (r'무쌍용파', '무쌍룡파'), (r'(?<![가-힣])자류(?![가-힣])', '자기류'),
+    (r'유파：독학', '유파：자기류'), (r'츠바이핸더', '츠바이한더'), (r'덴부 고사이류', '천부고쇄류'), (r'플람베르주', '플랑베르쥬'),
+    (r'리치가　제등의　１．５배', '코레후지　１．５배　리치'),   # 24 B 칸 — 코레후지가 길어 어순만 바꿈(띄어쓰기 유지)
+    (r'제등＿＿', '코레후지'), (r'석봉＿＿', '돌몽둥이'), (r'짓테', '십수'),   # 격자 칸: 늘어난 글자만큼 ＿를 줄임
+    (r'멧키마루', '멸귀환'), (r'나가마키', '장권＿＿'), (r'유파：(\s*)자 류', r'유파：\1자기류'),   # 「我 流」 띄어 쓴 칸 = 같은 폭
+    (r'미 쓰 루 기', '미 츠 루 기'),
+]
+SERIES_HITS = {}
+
+
+def series_terms(t):
+    for a, b in SERIES_TERMS: t = t.replace(a, b)
+    for a, b in SERIES_RE:
+        t, n = re.subn(a, b, t)
+        SERIES_HITS[a] = SERIES_HITS.get(a, 0) + n
+    return t
+
+
+def check_series_hits():
+    miss = [a for a, _ in SERIES_RE if not SERIES_HITS.get(a)]
+    if miss:
+        raise SystemExit('★표기 통일 규칙이 한 번도 안 걸림: %s' % miss)
+
+
 # ------------------------------------------------------------------ ①평문
 def do_plain(files, log):
     n, over, seen = 0, [], set()
     rows = [r for p in PLAIN if os.path.exists(p) for r in rows_of(p)]
     for r in rows:
-        kr = r['번역'].strip()
+        kr = series_terms(r['번역'].strip())
         key = (r['파일'], r['오프셋'])
         if not kr or key in seen:
             continue
@@ -264,7 +301,7 @@ def do_story(files, log):
         out = bytearray(decode(bytes(d[a:b])))
         for r in recs:
             s, body, slot = int(r['오프셋']), int(r['본문B']), int(r['슬롯B'])
-            kr = restore(r['번역'].strip(), r.get('제어코드', ''))
+            kr = restore(series_terms(r['번역'].strip()), r.get('제어코드', ''))
             e = enc(kr)
             grid = r.get('격자', '').strip()
             if grid:
@@ -313,6 +350,8 @@ if __name__ == '__main__':
     log = []
     do_plain(files, log)
     do_story(files, log)
+    check_series_hits()
+    log.append('표기 통일 규칙 적용 %s' % {a[:12]: n for a, n in SERIES_HITS.items()})
 
     log.append('')
     for k in sorted(files):
