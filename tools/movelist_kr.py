@@ -218,6 +218,30 @@ def main(write=False):
                 assert blob is not None, (key, k, err)
                 assert len(blob) == size and decode(blob)[:len(raw)] == raw, (key, k, '정확 맞춤 실패')
                 d[m + offs[k]:m + offs[k] + size] = blob
+    # ⑤ 의상(2P·3P) 멤버 — 12-12 실기(work/states/u1212_cmd 미츠루기 다른 의상 = 원문 판): 캐릭터마다 멤버 2~3개가
+    #    기본 멤버와 «같은 압축 바이트»의 목록·판을 따로 가짐 → 기본 멤버에 쓴 한글 항목을 그대로 복사
+    ncopy = 0
+    if write:
+        base_of = {}
+        for m, kl, ks in LIST:
+            offs = items(orig, ms, m)
+            base_of[(bytes(orig[m + offs[kl]:m + offs[kl + 1]]), bytes(orig[m + offs[ks]:m + offs[ks + 1]]))] = (m, kl, ks, offs)
+        bases = {m for m, _, _ in LIST}
+        for mm in ms:
+            if mm in bases: continue
+            n = struct.unpack_from('<I', orig, mm)[0]
+            if not (0 < n < 64): continue
+            offs2 = items(orig, ms, mm)
+            for kl, ks in ((6, 7), (9, 10)):
+                if ks + 1 >= len(offs2): continue
+                key2 = (bytes(orig[mm + offs2[kl]:mm + offs2[kl + 1]]), bytes(orig[mm + offs2[ks]:mm + offs2[ks + 1]]))
+                if key2 not in base_of: continue
+                m, bkl, bks, offs = base_of[key2]
+                for k2, bk in ((kl, bkl), (ks, bks)):
+                    a, b = m + offs[bk], m + offs[bk + 1]
+                    d[mm + offs2[k2]:mm + offs2[k2] + (b - a)] = d[a:b]
+                ncopy += 1
+        report.append('의상 멤버 목록·판 복사 %d쌍' % ncopy)
     print('\n'.join(report))
     if write:
         assert all('✅' in x for x in report if x.startswith(tuple('0123456789ABCDEF'))), '⛔ 문제 있음 — 쓰지 않음'
