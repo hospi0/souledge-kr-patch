@@ -3,7 +3,7 @@
 
 ## 형식 (2026-08-29 확정)
 ```
-플래그 1B  →  «7개» 토큰 (bit7 미사용, LSB 부터)
+플래그 1B  →  토큰 최대 7개 (LSB 부터, 맨 위 1 = 센티널) · ★플래그 0 = 스트림 끝(반드시 넣을 것)
   비트 1 : 리터럴 1B
   비트 0 : 매치 u16 BE   길이 = v>>11 (5비트)   거리 = v & 0x7FF (11비트)
            ★★길이 필드 0 은 «32», 거리 필드 0 은 «2048» 이다.
@@ -28,57 +28,34 @@ import io, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAXLEN, MAXDIST = 32, 2048
-MINLEN = 3          # ★원본은 «길이 2 매치를 한 번도 쓰지 않는다»(토큰 통계).
+MINLEN = 2
 
 
 def decode(src, limit=1 << 22):
-    out = bytearray()
-    i, n = 0, len(src)
+    """게임 루틴 0x800982F0 과 똑같이 푼다: 플래그를 1 까지 밀고, 플래그 0 = 끝.
+    ★★끝 표시(플래그 0)가 없으면 게임은 «다음 항목까지» 계속 푼다(2026-12-23 미츠루기 vs 리룽 멈춤)."""
+    return decode_n(src, limit)[0]
+
+
+def decode_n(src, limit=1 << 22):
+    """(푼 바이트, 읽은 바이트 수, 끝 표시를 만났는가)"""
+    out = bytearray(); i, n = 0, len(src)
     while i < n and len(out) < limit:
         fl = src[i]; i += 1
-        for _ in range(7):
-            if i >= n or len(out) >= limit:
-                break
+        if fl == 0:
+            return bytes(out), i, True
+        while fl > 1:
             if fl & 1:
+                if i >= n: return bytes(out), i, False
                 out.append(src[i]); i += 1
             else:
-                if i + 1 >= n:
-                    return bytes(out)
+                if i + 1 >= n: return bytes(out), i, False
                 v = (src[i] << 8) | src[i + 1]; i += 2
-                ln, dist = v >> 11, v & 0x7FF
-                if ln == 0:
-                    ln = 32                      # ★5비트로 못 적는 32
-                if dist == 0:
-                    dist = 2048                  # ★11비트로 못 적는 2048
+                ln, dist = v >> 11 or 32, v & 0x7FF or 2048
                 for _ in range(ln):
-                    out.append(out[-dist] if 0 < dist <= len(out) else 0x20)
+                    out.append(out[-dist] if dist <= len(out) else 0x20)
             fl >>= 1
-    return bytes(out)
-
-
-# ★★겹치는 매치(거리 < 길이)는 원본이 «거리 0·1·2·4·8» 에서만 쓴다.
-#   그 밖의 겹침(29·31 등)을 내면 게임의 복사 루틴이 다르게 읽는다(재압축 전멸의 유력 원인).
-OVERLAP_OK = (1, 2, 4, 8)
-
-
-def _match(data, pos):
-    best_l, best_d = 0, 0
-    lo = max(0, pos - MAXDIST)
-    limit = min(MAXLEN, len(data) - pos)
-    if limit < MINLEN:
-        return 0, 0
-    for start in range(pos - 1, lo - 1, -1):
-        d = pos - start
-        l = 0
-        while l < limit and data[start + l % d] == data[pos + l]:
-            l += 1
-        if l > d and d not in OVERLAP_OK:
-            l = d                      # 겹치지 않는 데까지만 쓴다
-        if l > best_l:
-            best_l, best_d = l, d
-            if l == limit:
-                break
-    return (best_l, best_d) if best_l >= MINLEN else (0, 0)
+    return bytes(out), i, False
 
 
 def _val(ln, dist):
@@ -86,102 +63,64 @@ def _val(ln, dist):
     return ((0 if ln == 32 else ln) << 11) | (0 if dist == 2048 else dist)
 
 
-def tokenize(data, lazy=True):
-    """토큰 목록 (kind, 값, 출력길이). kind 1=리터럴, 0=매치.
-
-    lazy: 다음 자리의 매치가 «더 길면» 지금은 리터럴로 흘린다.
-          (탐욕만 쓰면 번역문이 원본 크기를 넘는 경우가 생긴다)
-    """
-    toks, pos, n = [], 0, len(data)
-    nxt = _match(data, 0) if n else (0, 0)
-    while pos < n:
-        l, dist = nxt
-        nxt = _match(data, pos + 1) if pos + 1 < n else (0, 0)
-        if l >= MINLEN and not (lazy and nxt[0] > l):
-            toks.append((0, _val(l, dist), l))
-            pos += l
-            nxt = _match(data, pos) if pos < n else (0, 0)
-        else:
-            toks.append((1, data[pos], 1))
-            pos += 1
+def tokenize(data):
+    """가장 짧은 토큰 열(동적 계획). 게임의 복사는 1바이트씩이라 겹치는 매치도 아무 거리나 된다."""
+    data = bytes(data); n = len(data); best = [(0, 0)] * n; heads = {}
+    for i in range(n - 1):
+        k = data[i:i + 2]; L = heads.setdefault(k, []); bl = bd = 0; lim = min(MAXLEN, n - i)
+        for j in reversed(L):
+            if i - j > MAXDIST: break
+            if bl and (bl >= lim or data[j + bl] != data[i + bl]): continue
+            l = 2
+            while l < lim and data[j + l] == data[i + l]: l += 1
+            if l > bl:
+                bl, bd = l, i - j
+                if l == lim: break
+        best[i] = (bl, bd); L.append(i)
+        if len(L) > 4096: del L[:2048]
+    cost = [0] * (n + 1); ch = [1] * n              # 단위 1/7 바이트: 리터럴 8 · 매치 15
+    for i in range(n - 1, -1, -1):
+        c = cost[i + 1] + 8; w = 1
+        for l in range(2, best[i][0] + 1):
+            v = cost[i + l] + 15
+            if v <= c: c, w = v, l
+        cost[i] = c; ch[i] = w
+    toks, i = [], 0
+    while i < n:
+        l = ch[i]
+        toks.append((1, data[i], 1) if l == 1 else (0, _val(l, best[i][1]), l)); i += l
     return toks
 
 
 def pack(toks):
+    """플래그 = 토큰 비트 + 바로 위 센티널 1. 마지막에 «끝 표시» 0 하나."""
     out = bytearray()
     for a in range(0, len(toks), 7):
-        grp = toks[a:a + 7]
-        # ★★비트7 = 센티널. 반드시 1 이어야 한다.
-        #   게임은 `flag >>= 1` 을 돌리다 flag==1 이 되면 다음 플래그를 읽는다.
-        #   비트7이 0 이면 «7개가 아니라 더 적게» 읽어 스트림 전체가 어긋난다
-        #   → 전 페이지 빈칸 + 크래시(2026-08-29, 이걸로 재압축 빌드를 다섯 번 태웠다).
-        #   원본 플래그 1206개 중 1204개가 비트7=1 인 게 그 증거다.
-        fl = 0x80
+        grp = toks[a:a + 7]; fl = 1 << len(grp)
         for k, t in enumerate(grp):
-            if t[0]:
-                fl |= 1 << k
+            if t[0]: fl |= 1 << k
         out.append(fl)
         for t in grp:
-            if t[0]:
-                out.append(t[1])
-            else:
-                out.append((t[1] >> 8) & 0xFF); out.append(t[1] & 0xFF)
-    return bytes(out)
+            if t[0]: out.append(t[1])
+            else: out += bytes(((t[1] >> 8) & 0xFF, t[1] & 0xFF))
+    return bytes(out) + b'\0'
 
 
 def size_of(toks):
-    return sum(1 if t[0] else 2 for t in toks) + (len(toks) + 6) // 7
+    return sum(1 if t[0] else 2 for t in toks) + (len(toks) + 6) // 7 + 1
 
 
 def encode(data):
-    """lazy 와 greedy 를 둘 다 시도해 «작은 쪽»을 쓴다.
-    (한글 본문은 일본어보다 반복이 적어 1% 가 아쉬울 때가 있다)"""
-    a = pack(tokenize(data, lazy=True))
-    b = pack(tokenize(data, lazy=False))
-    return a if len(a) <= len(b) else b
+    return pack(tokenize(data))
 
 
 def fit_exact(data, size):
-    """압축 결과를 «정확히 size 바이트»로. 매치를 리터럴로 되돌려 맞춘다.
-    ★남는 자리를 0 으로 채우면 게임이 그걸 토큰으로 읽는다 — 정확히 맞춰야 한다.
-
-    크기 = Σ(리터럴1·매치2) + ceil(토큰수/7).
-    길이 L 매치 하나를 리터럴로 되돌리면  Σ += L-2,  토큰수 += L-1.
-    """
-    toks = tokenize(data)
-    S = sum(1 if t[0] else 2 for t in toks)
-    N = len(toks)
-    cur = S + (N + 6) // 7
-    if cur > size:
-        return None, '원본보다 크다 (%d > %d)' % (cur, size)
-    if cur == size:
-        return pack(toks), None
-
-    have = {}
-    for i, t in enumerate(toks):
-        if t[0] == 0:
-            have.setdefault(t[2], []).append(i)
-    n3, n4 = len(have.get(3, [])), len(have.get(4, []))
-    plan = None
-    for a in range(0, n3 + 1):
-        for b in range(0, min(n4, 8) + 1):
-            if S + a + b * 2 + (N + a * 2 + b * 3 + 6) // 7 == size:
-                plan = (a, b); break
-        if plan:
-            break
-    if plan is None:
-        return None, '길이3 %d개·길이4 %d개로는 %d B 를 못 맞춘다 (지금 %d)' % (n3, n4, size, cur)
-
-    kill = set(have.get(3, [])[:plan[0]]) | set(have.get(4, [])[:plan[1]])
-    new, pos = [], 0
-    for i, t in enumerate(toks):
-        if i in kill:
-            new += [(1, data[pos + k], 1) for k in range(t[2])]
-        else:
-            new.append(t)
-        pos += t[2]
-    out = pack(new)
-    return (out, None) if len(out) == size else (None, '계산 %d != 실제 %d' % (size, len(out)))
+    """size 바이트 칸에 맞춘 결과(끝 표시 포함, 남는 자리는 끝 표시 «뒤»라 0 으로 채워도 안 읽힌다)."""
+    p = encode(data)
+    if len(p) > size:
+        return None, '원본보다 크다 (%d > %d)' % (len(p), size)
+    assert decode_n(p) == (bytes(data), len(p), True)
+    return p.ljust(size, b'\0'), None
 
 
 if __name__ == '__main__':

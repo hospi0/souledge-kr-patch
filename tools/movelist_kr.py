@@ -12,50 +12,12 @@ import os, sys, struct, io, json
 from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.append(HERE); sys.path.append(os.path.join(ROOT, 'work', 'movelist'))
-from selz_entry import decode, encode, fit_exact, tokenize, pack, _val, MINLEN
+from selz_entry import decode, encode, fit_exact
 
 
 def fit_any(data, size):
-    """압축 결과를 정확히 size 바이트로(0 채움 금지). 매치를 한 글자씩 줄여 리터럴로 내보낸다.
-    s = 길이≥5 매치에서 줄인 글자 수(+1 B·+1 토큰) · a/b = 길이 3/4 매치 통째 리터럴(+1 B·+2 / +2 B·+3).
-    크기 = Σ(리터럴1·매치2) + ceil(토큰수/7)."""
-    for lazy in (True, False):
-        toks = tokenize(data, lazy=lazy)
-        S = sum(1 if t[0] else 2 for t in toks); N = len(toks)
-        big = [i for i, t in enumerate(toks) if t[0] == 0 and t[2] >= 5]
-        cap = sum(toks[i][2] - MINLEN for i in big)
-        l3 = [i for i, t in enumerate(toks) if t[0] == 0 and t[2] == 3]
-        l4 = [i for i, t in enumerate(toks) if t[0] == 0 and t[2] == 4]
-        plan = None
-        for a in range(min(len(l3), 12) + 1):
-            for b in range(min(len(l4), 12) + 1):
-                for sh in range(cap + 1):
-                    v = S + sh + a + 2 * b + (N + sh + 2 * a + 3 * b + 6) // 7
-                    if v == size: plan = (sh, a, b); break
-                    if v > size: break
-                if plan: break
-            if plan: break
-        if plan is None: continue
-        sh, a, b = plan
-        cut = {}
-        for i in big:
-            if sh <= 0: break
-            k = min(sh, toks[i][2] - MINLEN); cut[i] = k; sh -= k
-        kill = set(l3[:a]) | set(l4[:b])
-        new, pos = [], 0
-        for i, t in enumerate(toks):
-            if i in kill:
-                new += [(1, data[pos + k], 1) for k in range(t[2])]
-            elif i in cut:
-                L = t[2] - cut[i]; dist = t[1] & 0x7FF or 2048
-                new.append((0, _val(L, dist), L))
-                new += [(1, data[pos + L + k], 1) for k in range(cut[i])]
-            else:
-                new.append(t)
-            pos += t[2]
-        out = pack(new)
-        if len(out) == size and decode(out)[:len(data)] == data: return out, None
-    return None, '맞춤 실패 (%d B)' % size
+    """끝 표시까지 넣어 size 칸에 맞춤 — selz_entry.fit_exact (2026-12-23: 예전 판은 끝 표시가 없어 게임이 다음 항목까지 풀었다)."""
+    return fit_exact(bytes(data), size)
 import bns_members as BM
 import sheets as SH
 import to_ko
@@ -214,9 +176,9 @@ def main(write=False):
         strip.save(os.path.join(ROOT, 'work', 'movelist', '미리보기_이름_%s.png' % key))
         if write and ok and not bad:
             for k, raw, size in ((kl, bytes(lst2), cl), (ks, tim2, cs)):
-                blob, err = fit_any(raw, size)            # ★0 채움 금지 — 게임이 토큰으로 읽음(정확히 size)
+                blob, err = fit_any(raw, size)
                 assert blob is not None, (key, k, err)
-                assert len(blob) == size and decode(blob)[:len(raw)] == raw, (key, k, '정확 맞춤 실패')
+                assert len(blob) == size and decode(blob) == raw, (key, k, '정확 맞춤 실패')
                 d[m + offs[k]:m + offs[k] + size] = blob
     # ⑤ 의상(2P·3P) 멤버 — 12-12 실기(work/states/u1212_cmd 미츠루기 다른 의상 = 원문 판): 캐릭터마다 멤버 2~3개가
     #    기본 멤버와 «같은 압축 바이트»의 목록·판을 따로 가짐 → 기본 멤버에 쓴 한글 항목을 그대로 복사

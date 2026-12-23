@@ -23,7 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, r"C:\claude\project\tobal2-kr-patch\tools")
 import build_bios_kr as K
-from selz_entry import decode, fit_exact, encode
+from selz_entry import decode, decode_n, fit_exact, encode
 from retarget import verify
 
 
@@ -41,53 +41,28 @@ def member_end(d, M):
 
 
 def repack_member(d, M, new_entries, log):
-    """항목 몇 개를 새 내용으로 바꾸고 «오프셋 표»를 갱신한다.
+    """커진 항목을 넣고 «오프셋 표»를 갱신한다 — 뒤 항목(소리·그림)은 제자리, 앞 항목을 당긴다.
 
-    ★항목이 원본보다 커지면 뒤 항목이 밀린다 — 표를 안 고치면 전부 깨진다.
-      멤버 끝에 여유가 있으므로(272~59,980 B) 밀어 넣을 수 있다.
+    ★2026-12-23: 예전 판은 뒤 항목 전부를 1바이트 단위로 밀어 소리·그림이 홀수 주소에 놓였다.
+      이제 뒤에서부터 4의 배수로 자리를 잡고, 앞의 압축 항목(끝 표시 뒤 빈자리)이 줄어 자리를 낸다.
     """
     n = struct.unpack_from('<I', d, M)[0]
-    offs = [struct.unpack_from('<I', d, M + 4 + i * 4)[0] for i in range(n)]
-    end = member_end(d, M)
-    body = []
-    for i in range(n):
-        a = M + offs[i]
-        b = M + offs[i + 1] if i + 1 < n else end
-        raw = bytes(d[a:b])
-        if i == n - 1:
-            # ★마지막 항목의 «진짜 끝» = 처음 만나는 256 B 이상 NUL 런.
-            #   그 뒤에 또 데이터가 있을 수 있다(세르반테스: NUL 5,706 B 뒤에 별개 블록).
-            #   그걸 항목으로 오해하면 여유가 0 으로 보인다.
-            seg, j, cut = raw, 0, len(raw)
-            while j < len(seg):
-                if seg[j] == 0:
-                    k = j
-                    while k < len(seg) and seg[k] == 0:
-                        k += 1
-                    if k - j >= 256:
-                        cut, end = j, a + k     # 그 NUL 런 끝까지 쓸 수 있다
-                        break
-                    j = k
-                else:
-                    j += 1
-            raw = bytes(seg[:cut]).rstrip(b'\x00')
-        body.append(new_entries.get(i, raw))
-
-    pos, new_offs, out = offs[0], [], bytearray()
-    for raw in body:
-        new_offs.append(pos)
-        out += raw
-        pos += len(raw)
-    if M + pos > end:
-        log.append('   ★멤버 0x%X 가 %d B 넘침 (여유 %d) — 그대로 둠'
-                   % (M, M + pos - end, end - M - offs[0] - sum(len(x) for x in body)))
-        return False
-    d[M + offs[0]:end] = bytes(out) + bytes(end - M - offs[0] - len(out))
-    for i, o in enumerate(new_offs):
-        struct.pack_into('<I', d, M + 4 + i * 4, o)
-    grew = sum(1 for i in new_entries if new_offs[i] != offs[i])
-    log.append('   멤버 0x%X 재배치 — 표 %d칸 갱신, 끝 0x%X (여유 %d B)'
-               % (M, n, M + pos, end - M - pos))
+    offs = list(struct.unpack_from('<%dI' % n, d, M + 4)); new = offs[:]; body = {}
+    for i in range(max(new_entries), -1, -1):
+        raw = new_entries.get(i)
+        if raw is None:
+            raw = bytes(d[M + offs[i]:M + offs[i + 1]]); k = decode_n(raw)
+            if new[i + 1] != offs[i + 1] and k[2] and not any(raw[k[1]:]): raw = raw[:k[1]]
+        body[i] = raw; new[i] = min(offs[i], new[i + 1] - len(raw) & ~3)
+        if new[i] == offs[i] and i < min(new_entries): break
+    lo = min(body)
+    if new[lo] != offs[lo]:
+        log.append('   ★멤버 0x%X 자리 모자람' % M); return False
+    for i in sorted(body):
+        d[M + new[i]:M + new[i + 1]] = body[i].ljust(new[i + 1] - new[i], b'\0')
+    struct.pack_into('<%dI' % n, d, M + 4, *new)
+    log.append('   멤버 0x%X 재배치 — 항목 %s 을 앞으로 당김, 뒤 항목은 제자리'
+               % (M, [i for i in range(n) if new[i] != offs[i]]))
     return True
 
 ISO = os.path.join(ROOT, 'work', 'iso')
@@ -324,6 +299,10 @@ def do_story(files, log):
                 continue
             out[s:s + slot] = e + bytes(slot - len(e))     # 뒤는 NUL 패딩
             done += 1
+        n0 = len(decode(bytes(d[a:b])))
+        if len(out) > n0:                      # 마지막 칸이 원본 끝을 넘은 만큼(NUL) 자른다 — 풀린 크기는 원본과 같아야 한다
+            assert not any(out[n0:]), ('끝을 넘은 글', hex(M), i, bytes(out[n0:]))
+            del out[n0:]
         p, err = fit_exact(bytes(out), b - a)
         if p is None:
             p = encode(bytes(out))            # 원본보다 커진다 → 항목을 키운다

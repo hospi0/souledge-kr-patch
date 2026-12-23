@@ -64,6 +64,9 @@ if __name__ == '__main__':
     if not jobs:
         raise SystemExit('work/out/ 에 구울 파일이 없다 — 먼저 build_se.py --write')
 
+    import subprocess                  # ★압축 끝 표시·풀린 크기 전수 검사를 통과해야만 굽는다(12-23 대전 멈춤)
+    if subprocess.run([sys.executable, '-P', os.path.join(ROOT, 'tools', 'check_selz.py')]).returncode:
+        raise SystemExit('압축 검사 실패 — 굽지 않음')
     src = os.path.join(SRC_DIR, '%s.bin' % BASE)
     tgt = os.path.join(OUT_DIR, '%s.bin' % BASE)
     assert os.path.abspath(src) != os.path.abspath(tgt), '원본을 덮으려 한다'
