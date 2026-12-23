@@ -6,7 +6,7 @@ r"""배포 묶음 — dist/<NAME>/ : 디스크 xdelta + 한글 BIOS xdelta(v0.8 
 import hashlib, os, shutil, subprocess, sys, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 
-VER = 'v0.9'    # 12-11 하스피 «소울엣지는 0.9»
+VER = 'v0.91'    # 12-23 하스피 «0.91로 올리고»
 XDELTA = r'C:\claude\utils\xdelta.exe'
 SRC = r'D:\hospi\My Documents\한글패치\PS1\ps\Soul Edge (Japan) (Rev 1)\Soul Edge (Japan) (Rev 1).bin'   # 원본(읽기만)
 OUT = r'F:\hospi\roms\ps roms\Soul Edge (Japan) (Rev 1)\Soul Edge (Japan) (Rev 1).bin'                    # build_iso.py 결과(설치본)
